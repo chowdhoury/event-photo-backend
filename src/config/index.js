@@ -24,7 +24,7 @@ const config = {
   maxFilesPerUpload: parseInt(process.env.MAX_FILES_PER_UPLOAD, 10) || 500,
 
   // CORS
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  corsOrigin: process.env.CORS_ORIGIN || '*',
 
   // Signed URL secret (derived from JWT secret for simplicity in dev)
   get signedUrlSecret() {
