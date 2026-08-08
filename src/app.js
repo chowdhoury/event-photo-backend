@@ -28,9 +28,6 @@ app.use(
   })
 );
 
-// Handle CORS Preflight Requests explicitly for all endpoints
-app.options('*', cors());
-
 // JSON body parsing with size limit
 app.use(express.json({ limit: '10mb' }));
 
