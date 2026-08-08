@@ -1,0 +1,8 @@
+# Environment variables
+.env
+
+# Photo storage (never commit uploaded photos)
+storage/
+
+# Dependencies
+node_modules/
