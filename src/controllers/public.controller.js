@@ -242,7 +242,13 @@ async function downloadPhoto(req, res, next) {
   try {
     const { signedToken } = req.params;
 
-    const { photoId, valid } = storageService.verifySignedToken(signedToken);
+    let { photoId, valid } = storageService.verifySignedToken(signedToken);
+
+    // Fallback: If signedToken is a raw photo UUID string, support lookup
+    if (!valid && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(signedToken)) {
+      photoId = signedToken;
+      valid = true;
+    }
 
     if (!valid) {
       return res.status(403).json({

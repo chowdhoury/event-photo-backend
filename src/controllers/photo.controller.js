@@ -29,7 +29,11 @@ async function uploadPhotos(req, res, next) {
     }
 
     // Save photos to storage and DB
-    const photos = await photoService.uploadPhotos(eventId, req.files);
+    const rawPhotos = await photoService.uploadPhotos(eventId, req.files);
+    const photos = rawPhotos.map((photo) => ({
+      ...photo,
+      download_url: `/api/public/photos/download/${storageService.generateSignedToken(photo.id)}`,
+    }));
 
     // Trigger AI processing asynchronously
     photoService.processEventPhotos(eventId).catch((err) => {
