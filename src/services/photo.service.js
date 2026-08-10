@@ -74,8 +74,19 @@ async function processPhoto(photoId) {
       [photoId]
     );
 
-    // Read image from storage
-    const imageBuffer = await storageService.readFile(photo.storage_path);
+    // Read image from storage safely
+    let imageBuffer;
+    try {
+      imageBuffer = await storageService.readFile(photo.storage_path);
+    } catch (readErr) {
+      console.error(`File missing on storage for photo ${photoId}:`, readErr.message);
+      await client.query(
+        "UPDATE photos SET processing_status = 'failed', error_message = $2 WHERE id = $1",
+        [photoId, `File missing on storage: ${readErr.message}`]
+      );
+      await eventService.updateEventCounts(photo.event_id);
+      return;
+    }
 
     // Send to AI service for face detection and embedding generation
     let aiResult;
