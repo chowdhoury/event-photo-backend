@@ -257,11 +257,33 @@ async function downloadPhoto(req, res, next) {
       return res.status(404).json({ success: false, error: 'Photo not found' });
     }
 
-    // Stream the file
+    // Verify storage path exists on disk
+    const fullPath = storageService.getAbsolutePath(photo.storage_path);
+    if (!require('fs').existsSync(fullPath)) {
+      console.warn(`File missing on storage path: ${fullPath}`);
+      return res.status(404).json({ success: false, error: 'Photo file not found on storage' });
+    }
+
+    // Stream the file safely with error handling
     const stream = storageService.createReadStream(photo.storage_path);
-    res.setHeader('Content-Type', photo.mime_type);
-    res.setHeader('Content-Disposition', `attachment; filename="${photo.original_name}"`);
-    res.setHeader('Content-Length', photo.file_size);
+
+    stream.on('error', (err) => {
+      console.error(`Stream error for photo ${photoId}:`, err.message);
+      if (!res.headersSent) {
+        res.status(500).json({ success: false, error: 'Failed to read photo stream' });
+      }
+    });
+
+    const isInline = req.query.inline === 'true' || req.headers.accept?.includes('image/');
+    res.setHeader('Content-Type', photo.mime_type || 'image/jpeg');
+    res.setHeader(
+      'Content-Disposition',
+      `${isInline ? 'inline' : 'attachment'}; filename="${photo.original_name || 'photo.jpg'}"`
+    );
+    if (photo.file_size) {
+      res.setHeader('Content-Length', photo.file_size);
+    }
+
     stream.pipe(res);
   } catch (err) {
     next(err);
